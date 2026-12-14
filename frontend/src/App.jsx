@@ -430,10 +430,10 @@ function App() {
           <span className="badge">v4.5</span>
         </div>
 
-        <div className="doctor-profile" style={{marginTop: '20px', paddingBottom: '20px', borderBottom: '1px solid var(--border)'}}>
-          <p style={{fontSize: '12px', color: 'var(--text-muted)', margin: '0 0 5px 0'}}>Logged in as:</p>
-          <h4 style={{margin: '0 0 5px 0', color: 'var(--primary)'}}>{currentUser?.name}</h4>
-          <p style={{fontSize: '11px', color: 'var(--text-muted)', margin: '0'}}>{currentUser?.role}</p>
+        <div className="doctor-profile">
+          <p className="doctor-profile-label">Logged in as</p>
+          <h4 className="doctor-profile-name">{currentUser?.name}</h4>
+          <p className="doctor-profile-role">{currentUser?.role}</p>
         </div>
         
         <div className="theme-switcher">
@@ -468,17 +468,17 @@ function App() {
               <input type="text" placeholder="e.g. Ahmed Ali" value={patientName} onChange={(e) => setPatientName(e.target.value)} />
             </div>
             <div className="input-group">
-              <label>📅 Age</label>
+              <label>Age</label>
               <input type="number" placeholder="e.g. 45" value={patientAge} onChange={(e) => setPatientAge(e.target.value)} />
             </div>
             <div className="input-group">
-              <label>📝 Clinical Notes</label>
+              <label>Clinical Notes</label>
               <textarea placeholder="Symptoms, previous conditions..." value={patientNotes} onChange={(e) => setPatientNotes(e.target.value)}></textarea>
             </div>
           </div>
         )}
 
-        <button onClick={handleLogout} className="btn-secondary logout-btn" style={{marginTop: 'auto'}}>Sign Out</button>
+        <button onClick={handleLogout} className="btn-secondary logout-btn">Sign Out</button>
       </aside>
 
       <main className="main-workspace">
