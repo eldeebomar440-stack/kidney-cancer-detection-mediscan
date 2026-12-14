@@ -54,24 +54,33 @@ body {
   transition: background-color 0.3s, color 0.3s;
 }
 
-/* Sidebar */
+/* ==================== Sidebar ==================== */
 .sidebar {
-  width: 300px;
+  width: 280px;
+  flex-shrink: 0;
   background-color: var(--panel-bg);
   border-right: 1px solid var(--border);
-  padding: 24px;
+  padding: 22px 20px;
   display: flex;
   flex-direction: column;
   height: 100vh;
   box-sizing: border-box;
   position: sticky;
   top: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
+
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
 .logo h2 {
   color: var(--primary);
   margin: 0;
   display: inline-block;
+  font-size: 22px;
 }
 
 .badge {
@@ -84,45 +93,112 @@ body {
   vertical-align: super;
 }
 
+/* Doctor profile */
+.doctor-profile {
+  margin-top: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.doctor-profile-label {
+  margin: 0 0 4px 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.doctor-profile-name {
+  margin: 0 0 2px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.doctor-profile-role {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* Theme Switcher */
+.theme-switcher {
+  display: flex;
+  gap: 6px;
+  margin-top: 16px;
+  margin-bottom: 4px;
+}
+
+.theme-switcher button {
+  flex: 1;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  padding: 7px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.2s;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.theme-switcher button:hover {
+  background: rgba(100, 116, 139, 0.1);
+}
+
+.theme-switcher button.active {
+  border-color: rgba(59, 130, 246, 0.45);
+  color: var(--primary);
+  background: rgba(59, 130, 246, 0.08);
+}
+
+/* Navigation */
 .nav-menu {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 30px;
+  gap: 4px;
+  margin-top: 20px;
 }
 
 .nav-btn {
   background: transparent;
   color: var(--text-muted);
   border: 1px solid transparent;
-  padding: 14px;
+  padding: 10px 14px;
   text-align: left;
-  font-size: 15px;
+  font-size: 14px;
   border-radius: 8px;
   cursor: pointer;
-  transition: 0.2s;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
   font-weight: 500;
 }
 
 .nav-btn:hover {
   background: rgba(100, 116, 139, 0.1);
+  color: var(--text-main);
 }
 
 .nav-btn.active {
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(59, 130, 246, 0.08);
   color: var(--primary);
-  border: 1px solid var(--primary);
+  border: 1px solid rgba(59, 130, 246, 0.35);
 }
 
+/* Patient Information */
 .patient-form {
-  margin-top: 40px;
+  margin-top: 28px;
+  margin-bottom: 20px;
 }
 
 .patient-form h3 {
+  margin: 0 0 14px 0;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  margin-bottom: 20px;
+  letter-spacing: 1px;
 }
 
 .input-group {
@@ -152,58 +228,78 @@ body {
   resize: vertical;
 }
 
-/* Theme Switcher - Compact Top Version */
-.theme-switcher {
-  display: flex;
-  gap: 6px;
-  margin-top: 20px;
-  margin-bottom: 10px; /* مسافة قبل المنيو */
+/* Sidebar-scoped form refinements (login form keeps the base style above) */
+.patient-form .input-group {
+  margin-bottom: 14px;
 }
 
-/* Theme Switcher - Compact Top Version */
-.theme-switcher {
-  display: flex;
-  gap: 6px;
-  margin-top: 20px;
-  margin-bottom: 10px;
-}
-
-.theme-switcher button {
-  flex: 1; 
-  background: transparent;
+.patient-form .input-group label {
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.patient-form .input-group input,
+.patient-form .input-group textarea {
+  background: var(--bg-dark);
   border: 1px solid var(--border);
-  padding: 8px 4px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: 0.2s;
-  text-align: center;
-  font-size: 11px;
+  border-radius: 8px;
+  padding: 0 12px;
+  height: 40px;
+  font-size: 13px;
+  color: var(--text-main);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.patient-form .input-group textarea {
+  height: auto;
+  min-height: 88px;
+  max-height: 220px;
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.patient-form .input-group input::placeholder,
+.patient-form .input-group textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+
+.patient-form .input-group input:focus,
+.patient-form .input-group textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+/* Sign Out: subtle ghost button pinned to the bottom */
+.sidebar .logout-btn {
+  margin-top: auto;
+  width: 100%;
+  flex-shrink: 0;
+  padding: 10px 14px;
+  font-size: 13px;
   font-weight: 600;
+  background: transparent;
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 8px;
+  box-sizing: border-box;
 }
 
-.theme-switcher button:hover {
-  background: rgba(100, 116, 139, 0.1);
+.sidebar .logout-btn:hover {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.55);
 }
 
-.theme-switcher button.active {
-  border-color: var(--primary);
-  color: var(--primary);
-  background: rgba(59, 130, 246, 0.1);
-}
-
-.theme-switcher button.active {
-  border-color: var(--primary);
-  color: var(--primary);
-  background: rgba(59, 130, 246, 0.1);
-}
-
-/* Main Workspace */
+/* ==================== Main Workspace ==================== */
 .main-workspace {
   flex: 1;
   padding: 32px 48px;
   box-sizing: border-box;
-  max-width: calc(100vw - 300px); /* يمنع الصفحة تخرج بره الشاشة */
+  max-width: calc(100vw - 280px); /* يمنع الصفحة تخرج بره الشاشة */
   overflow-y: auto;
 }
 
@@ -702,15 +798,6 @@ body {
 
 .recent-item:last-child {
   border-bottom: none;
-}
-
-.logout-btn {
-  border-color: #ef4444;
-  color: #ef4444;
-}
-
-.logout-btn:hover {
-  background: rgba(239, 68, 68, 0.1);
 }
 /* AI Chatbot Widget */
 .chat-widget {
