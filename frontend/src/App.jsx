@@ -12,6 +12,18 @@ const DOCTORS_DB = {
   'ahmed': { password: '1234', name: 'Dr. Ahmed Sherif', role: 'Senior Radiologist' }
 };
 
+// ---------------- Dynamic Backend URL Config ----------------
+const BACKEND_URL_STORAGE_KEY = 'mediscan_backend_url';
+const DEFAULT_BACKEND_URL = 'http://127.0.0.1:8000';
+
+const loadSavedBackendUrl = () => {
+  try {
+    return localStorage.getItem(BACKEND_URL_STORAGE_KEY) || DEFAULT_BACKEND_URL;
+  } catch (e) {
+    return DEFAULT_BACKEND_URL;
+  }
+};
+
 function App() {
   // ---------------- Authentication State ----------------
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -19,6 +31,11 @@ function App() {
   const [loginId, setLoginId] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+
+  // ---------------- Backend Connection State ----------------
+  const [backendUrl, setBackendUrl] = useState(loadSavedBackendUrl);
+  const [backendUrlInput, setBackendUrlInput] = useState(loadSavedBackendUrl);
+  const [connectionStatus, setConnectionStatus] = useState('idle'); // idle | checking | connected | error
 
   // ---------------- Navigation State ----------------
   const [activeTab, setActiveTab] = useState('dashboard'); 
@@ -71,11 +88,42 @@ function App() {
 
   const fetchHistory = async () => {
     setLoadingHistory(true);
+    setConnectionStatus('checking');
     try {
-      const response = await axios.get('http://127.0.0.1:8000/patients/');
+      const response = await axios.get(`${backendUrl}/patients/`);
       setHistoryData(response.data.reverse());
+      setConnectionStatus('connected');
     } catch (error) {
       console.error('Error fetching history:', error);
+      setConnectionStatus('error');
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  // --- Backend Connect Handler ---
+  const handleConnect = async () => {
+    const cleanUrl = backendUrlInput.trim().replace(/\/+$/, '');
+    if (!cleanUrl) return;
+
+    setBackendUrl(cleanUrl);
+    setBackendUrlInput(cleanUrl);
+    try {
+      localStorage.setItem(BACKEND_URL_STORAGE_KEY, cleanUrl);
+    } catch (e) {
+      console.error('Could not save backend URL:', e);
+    }
+
+    setConnectionStatus('checking');
+    setLoadingHistory(true);
+    try {
+      // Use cleanUrl directly: the backendUrl state has not updated yet in this render.
+      const response = await axios.get(`${cleanUrl}/patients/`);
+      setHistoryData(response.data.reverse());
+      setConnectionStatus('connected');
+    } catch (error) {
+      console.error('Backend connection failed:', error);
+      setConnectionStatus('error');
     } finally {
       setLoadingHistory(false);
     }
@@ -122,7 +170,7 @@ function App() {
     formData.append('notes', patientNotes || '');
 
     try {
-      const response = await axios.post('http://127.0.0.1:8000/predict/', formData, {
+      const response = await axios.post(`${backendUrl}/predict/`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setResult(response.data);
@@ -167,8 +215,8 @@ function App() {
 
     try {
       const [resOld, resNew] = await Promise.all([
-        axios.post('http://127.0.0.1:8000/predict/', formOld, { headers: { 'Content-Type': 'multipart/form-data' } }),
-        axios.post('http://127.0.0.1:8000/predict/', formNew, { headers: { 'Content-Type': 'multipart/form-data' } })
+        axios.post(`${backendUrl}/predict/`, formOld, { headers: { 'Content-Type': 'multipart/form-data' } }),
+        axios.post(`${backendUrl}/predict/`, formNew, { headers: { 'Content-Type': 'multipart/form-data' } })
       ]);
       setOldResult(resOld.data);
       setNewResult(resNew.data);
@@ -227,7 +275,7 @@ function App() {
       formData.append('notes', 'Batch Processed');
 
       try {
-        const response = await axios.post('http://127.0.0.1:8000/predict/', formData, {
+        const response = await axios.post(`${backendUrl}/predict/`, formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
         updatedItems[i].status = 'success';
@@ -255,7 +303,7 @@ function App() {
     setIsChatLoading(true);
 
     try {
-      const response = await axios.post('http://127.0.0.1:8000/chat/', { message: userMsg });
+      const response = await axios.post(`${backendUrl}/chat/`, { message: userMsg });
       setChatMessages(prev => [...prev, { sender: 'ai', text: response.data.reply }]);
     } catch (error) {
       setChatMessages(prev => [...prev, { sender: 'ai', text: 'Connection Error. Please ensure backend is running with a valid API key.' }]);
@@ -326,6 +374,17 @@ function App() {
       <line x1="12" y1="3" x2="12" y2="15"></line>
     </svg>
   );
+
+  // ---------------- Connection Status Indicator Helpers ----------------
+  const connectionColor =
+    connectionStatus === 'connected' ? '#22c55e' :
+    connectionStatus === 'error' ? '#ef4444' :
+    connectionStatus === 'checking' ? '#f59e0b' : '#94a3b8';
+
+  const connectionLabel =
+    connectionStatus === 'connected' ? 'Connected' :
+    connectionStatus === 'error' ? 'Disconnected' :
+    connectionStatus === 'checking' ? 'Checking...' : 'Not checked';
 
   // ---------------- Dashboard Metrics ----------------
   const totalScans = historyData.length;
@@ -423,7 +482,7 @@ function App() {
       </aside>
 
       <main className="main-workspace">
-        <header className="topbar">
+        <header className="topbar" style={{flexWrap: 'wrap', gap: '12px'}}>
           <div>
             <h1>
               {activeTab === 'dashboard' ? 'Clinical Dashboard' :
@@ -440,6 +499,35 @@ function App() {
                'Review previous AI analyses and diagnostic distribution'}
             </p>
           </div>
+
+          {/* -------- Backend Connection Controls -------- */}
+          <div className="backend-connect" style={{display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap'}}>
+            <span
+              title={`${connectionLabel} — ${backendUrl}`}
+              style={{display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-muted)', whiteSpace: 'nowrap'}}
+            >
+              <span style={{width: '10px', height: '10px', borderRadius: '50%', backgroundColor: connectionColor, display: 'inline-block', boxShadow: `0 0 6px ${connectionColor}`}}></span>
+              {connectionLabel}
+            </span>
+            <input
+              type="text"
+              value={backendUrlInput}
+              onChange={(e) => setBackendUrlInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleConnect(); }}
+              placeholder="https://xxxx.trycloudflare.com"
+              spellCheck={false}
+              style={{width: '230px', padding: '6px 10px', fontSize: '12px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--panel-bg)', color: 'var(--text-main)'}}
+            />
+            <button
+              onClick={handleConnect}
+              className="btn-secondary"
+              disabled={connectionStatus === 'checking'}
+              style={{padding: '6px 12px', fontSize: '12px'}}
+            >
+              {connectionStatus === 'checking' ? 'Connecting...' : 'Connect'}
+            </button>
+          </div>
+
           {activeTab === 'scan' && result && (
             <div className="action-buttons">
               <button onClick={handleReset} className="btn-secondary">New Scan</button>
@@ -576,7 +664,7 @@ function App() {
                   <div style={{ position: 'relative' }}>
                     <img src={previewUrl} alt="Base" style={{ width: '100%', display: 'block', borderRadius: '6px' }} />
                     <img 
-                      src={`http://127.0.0.1:8000${result.gradcam_image_url}`} 
+                      src={`${backendUrl}${result.gradcam_image_url}`} 
                       alt="Grad-CAM" crossOrigin="anonymous"
                       style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: camOpacity, transition: 'opacity 0.1s ease-out', borderRadius: '6px' }}
                     />
@@ -703,7 +791,7 @@ function App() {
                     <h4>Interactive Grad-CAM</h4>
                     <div style={{ position: 'relative' }}>
                       <img src={oldPreviewUrl} alt="Base" style={{ width: '100%', borderRadius: '6px' }} />
-                      <img src={`http://127.0.0.1:8000${oldResult.gradcam_image_url}`} alt="Grad-CAM" crossOrigin="anonymous" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: oldOpacity, borderRadius: '6px' }}/>
+                      <img src={`${backendUrl}${oldResult.gradcam_image_url}`} alt="Grad-CAM" crossOrigin="anonymous" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: oldOpacity, borderRadius: '6px' }}/>
                     </div>
                     <input type="range" min="0" max="1" step="0.05" value={oldOpacity} onChange={(e) => setOldOpacity(parseFloat(e.target.value))} style={{ width: '100%', marginTop: '10px' }} />
                   </div>
@@ -719,7 +807,7 @@ function App() {
                     <h4>Interactive Grad-CAM</h4>
                     <div style={{ position: 'relative' }}>
                       <img src={newPreviewUrl} alt="Base" style={{ width: '100%', borderRadius: '6px' }} />
-                      <img src={`http://127.0.0.1:8000${newResult.gradcam_image_url}`} alt="Grad-CAM" crossOrigin="anonymous" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: newOpacity, borderRadius: '6px' }}/>
+                      <img src={`${backendUrl}${newResult.gradcam_image_url}`} alt="Grad-CAM" crossOrigin="anonymous" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: newOpacity, borderRadius: '6px' }}/>
                     </div>
                     <input type="range" min="0" max="1" step="0.05" value={newOpacity} onChange={(e) => setNewOpacity(parseFloat(e.target.value))} style={{ width: '100%', marginTop: '10px' }} />
                   </div>
