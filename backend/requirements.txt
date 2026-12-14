@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+tensorflow
+opencv-python
+numpy
+pandas
+scikit-learn
+matplotlib
+tf-keras
+python-multipart
+sqlalchemy
